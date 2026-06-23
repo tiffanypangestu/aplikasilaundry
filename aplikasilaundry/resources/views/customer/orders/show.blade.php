@@ -44,12 +44,17 @@
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Status Pesanan</p>
                         @php
                             $statusMap = [
-                                'pending'   => ['label' => 'Menunggu Penjemputan', 'class' => 'bg-gray-100 text-gray-500'],
-                                'received'  => ['label' => 'Diterima Laundry',     'class' => 'bg-blue-100 text-blue-600'],
-                                'washing'   => ['label' => 'Sedang Dicuci',        'class' => 'bg-amber-100 text-amber-600'],
-                                'ironing'   => ['label' => 'Sedang Disetrika',     'class' => 'bg-amber-100 text-amber-600'],
-                                'finished'  => ['label' => 'Selesai',              'class' => 'bg-emerald-100 text-emerald-600'],
-                                'delivered' => ['label' => 'Telah Dikirim',        'class' => 'bg-green-600 text-white'],
+                                'pending'              => ['label' => 'Pending (Antrean)',     'class' => 'bg-slate-100 text-slate-700 border border-slate-200'],
+                                'waiting_payment'      => ['label' => 'Menunggu Pembayaran',   'class' => 'bg-rose-100 text-rose-700 border border-rose-200'],
+                                'waiting_verification' => ['label' => 'Menunggu Verifikasi',   'class' => 'bg-amber-100 text-amber-700 border border-amber-200'],
+                                'paid'                 => ['label' => 'Pembayaran Lunas',      'class' => 'bg-blue-100 text-blue-700 border border-blue-200'],
+                                'received'             => ['label' => 'Diterima Laundry',      'class' => 'bg-indigo-100 text-indigo-700 border border-indigo-200'],
+                                'washing'              => ['label' => 'Sedang Dicuci',         'class' => 'bg-sky-100 text-sky-700 border border-sky-200'],
+                                'ironing'              => ['label' => 'Sedang Disetrika',      'class' => 'bg-orange-100 text-orange-700 border border-orange-200'],
+                                'finished'             => ['label' => 'Selesai Laundry',       'class' => 'bg-teal-100 text-teal-700 border border-teal-200'],
+                                'ready_for_payment'    => ['label' => 'Siap Dibayar',          'class' => 'bg-purple-100 text-purple-700 border border-purple-200'],
+                                'completed'            => ['label' => 'Transaksi Selesai',     'class' => 'bg-emerald-100 text-emerald-700 border border-emerald-200'],
+                                'cancelled'            => ['label' => 'Dibatalkan',            'class' => 'bg-red-100 text-red-700 border border-red-200'],
                             ];
                             $statusInfo = $statusMap[$order->status] ?? ['label' => $order->status, 'class' => 'bg-slate-100 text-slate-500'];
                         @endphp
@@ -94,6 +99,10 @@
                         <p class="font-black text-slate-800">{{ $order->weight }} Kg</p>
                     </div>
                     <div>
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Pieces</p>
+                        <p class="font-black text-blue-600 text-xl">{{ $order->total_pieces ?? 0 }} <span class="text-xs text-slate-400 font-bold">pcs</span></p>
+                    </div>
+                    <div>
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tanggal Jemput</p>
                         <p class="font-black text-slate-800">
                             {{ $order->pickup_date ? $order->pickup_date->format('d F Y') : '-' }}
@@ -107,6 +116,56 @@
                     @endif
                 </div>
             </div>
+
+            {{-- ── 2b. DAFTAR PAKAIAN ── --}}
+            @if($order->items && $order->items->count() > 0)
+            <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+                <h3 class="text-sm font-black text-slate-400 uppercase tracking-widest mb-6 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    Daftar Pakaian
+                </h3>
+
+                {{-- Table --}}
+                <div class="overflow-hidden rounded-2xl border border-slate-100">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-100">
+                                <th class="px-5 py-3 text-left text-[9px] font-black text-slate-400 uppercase tracking-widest w-10">#</th>
+                                <th class="px-5 py-3 text-left text-[9px] font-black text-slate-400 uppercase tracking-widest">Jenis Pakaian</th>
+                                <th class="px-5 py-3 text-right text-[9px] font-black text-slate-400 uppercase tracking-widest w-24">Jumlah</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-50">
+                            @foreach($order->items as $item)
+                            <tr class="hover:bg-slate-50/50 transition">
+                                <td class="px-5 py-3.5">
+                                    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black flex items-center justify-center">
+                                        {{ $loop->iteration }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 font-bold text-slate-700">{{ $item->item_name }}</td>
+                                <td class="px-5 py-3.5 text-right">
+                                    <span class="inline-block bg-blue-50 text-blue-600 font-black text-xs px-3 py-1 rounded-lg">
+                                        {{ $item->quantity }} pcs
+                                    </span>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-slate-50 border-t border-slate-200">
+                                <td colspan="2" class="px-5 py-3.5 text-xs font-black text-slate-500 uppercase tracking-widest">Total</td>
+                                <td class="px-5 py-3.5 text-right">
+                                    <span class="font-black text-blue-600 text-base">{{ $order->items->sum('quantity') }} pcs</span>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            @endif
 
             {{-- ── 3. DATA CUSTOMER ── --}}
             <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
@@ -179,13 +238,20 @@
                 <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100">
                     @php
                         $payStatusMap = [
-                            'unpaid'  => ['label' => 'Belum Dibayar', 'class' => 'bg-rose-100 text-rose-600'],
-                            'pending' => ['label' => 'Menunggu Verifikasi', 'class' => 'bg-amber-100 text-amber-600'],
-                            'paid'    => ['label' => 'Lunas', 'class' => 'bg-emerald-100 text-emerald-600'],
-                            'failed'  => ['label' => 'Ditolak', 'class' => 'bg-red-100 text-red-600'],
+                            'unpaid'  => ['label' => 'Belum Dibayar', 'class' => 'bg-rose-100 text-rose-700 border border-rose-200'],
+                            'pending' => ['label' => 'Menunggu Verifikasi', 'class' => 'bg-amber-100 text-amber-700 border border-amber-200'],
+                            'paid'    => ['label' => 'Lunas', 'class' => 'bg-emerald-100 text-emerald-700 border border-emerald-200'],
+                            'failed'  => ['label' => 'Ditolak', 'class' => 'bg-red-100 text-red-700 border border-red-200'],
                         ];
-                        $ps = $payStatusMap[$order->payment_status] ?? ['label' => $order->payment_status, 'class' => 'bg-slate-100 text-slate-500'];
+                        $ps = $payStatusMap[$order->payment_status] ?? ['label' => $order->payment_status, 'class' => 'bg-slate-100 text-slate-700'];
                     @endphp
+
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tipe Pembayaran</p>
+                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-blue-50 text-blue-600">
+                            {{ $order->payment_type }}
+                        </span>
+                    </div>
 
                     <div class="flex items-center justify-between mb-4">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Status Pembayaran</p>
@@ -232,10 +298,16 @@
                     <div class="text-center py-4 border-t border-slate-200 mt-2">
                         <p class="text-slate-400 text-sm font-medium italic">Belum ada data pembayaran.</p>
                         @if($order->payment_status === 'unpaid')
-                        <a href="{{ route('customer.orders.payment', $order) }}"
-                           class="mt-3 inline-block bg-blue-600 text-white px-6 py-2.5 rounded-xl text-xs font-black shadow-lg shadow-blue-100 hover:bg-blue-700 transition">
-                            Bayar Sekarang
-                        </a>
+                            @if($order->isPrepaid() || in_array($order->status, ['finished', 'ready_for_payment', 'completed']))
+                            <a href="{{ route('customer.orders.payment', $order) }}"
+                               class="mt-3 inline-block bg-blue-600 text-white px-6 py-2.5 rounded-xl text-xs font-black shadow-lg shadow-blue-100 hover:bg-blue-700 transition">
+                                Bayar Sekarang
+                            </a>
+                            @else
+                            <div class="mt-3 bg-amber-50 text-amber-700 rounded-xl px-4 py-2.5 text-xs font-black text-center">
+                                Pembayaran dilakukan setelah laundry selesai.
+                            </div>
+                            @endif
                         @endif
                     </div>
                     @endif
@@ -263,10 +335,17 @@
                         @forelse($order->laundryStatuses as $history)
                         @php
                             $processMap = [
-                                'received' => ['label' => 'Diterima Laundry', 'color' => 'bg-blue-600'],
-                                'washing'  => ['label' => 'Sedang Dicuci',    'color' => 'bg-amber-500'],
-                                'ironing'  => ['label' => 'Sedang Disetrika', 'color' => 'bg-orange-500'],
-                                'finished' => ['label' => 'Selesai Diproses', 'color' => 'bg-emerald-500'],
+                                'pending'              => ['label' => 'Pesanan Dibuat',        'color' => 'bg-gray-400'],
+                                'waiting_payment'      => ['label' => 'Menunggu Pembayaran',   'color' => 'bg-rose-500'],
+                                'waiting_verification' => ['label' => 'Menunggu Verifikasi',   'color' => 'bg-amber-400'],
+                                'paid'                 => ['label' => 'Pembayaran Lunas',      'color' => 'bg-emerald-500'],
+                                'received'             => ['label' => 'Diterima Laundry',      'color' => 'bg-blue-600'],
+                                'washing'              => ['label' => 'Sedang Dicuci',         'color' => 'bg-amber-500'],
+                                'ironing'              => ['label' => 'Sedang Disetrika',      'color' => 'bg-orange-500'],
+                                'finished'             => ['label' => 'Selesai Diproses',      'color' => 'bg-emerald-500'],
+                                'ready_for_payment'    => ['label' => 'Siap Dibayar',          'color' => 'bg-amber-500'],
+                                'completed'            => ['label' => 'Selesai Transaksi',     'color' => 'bg-green-600'],
+                                'cancelled'            => ['label' => 'Pesanan Dibatalkan',    'color' => 'bg-red-600'],
                             ];
                             $pInfo = $processMap[$history->process_status] ?? ['label' => $history->process_status, 'color' => 'bg-slate-500'];
                         @endphp
@@ -313,7 +392,7 @@
 
             {{-- ── CTA: Bayar / Lacak ── --}}
             <div class="space-y-3">
-                @if($order->payment_status === 'unpaid')
+                @if($order->payment_status === 'unpaid' && ($order->isPrepaid() || in_array($order->status, ['finished', 'ready_for_payment', 'completed'])))
                 <a href="{{ route('customer.orders.payment', $order) }}"
                    class="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-4 rounded-2xl font-black text-sm hover:bg-blue-700 transition shadow-lg shadow-blue-200 active:scale-95">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

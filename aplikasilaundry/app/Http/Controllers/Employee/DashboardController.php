@@ -15,17 +15,55 @@ class DashboardController extends Controller
     {
         // Statistik status (4 kartu atas)
         $stats = [
-            'pending'   => Order::where('status', 'pending')->count(),
-            'washing'   => Order::where('status', 'washing')->count(),
-            'ironing'   => Order::where('status', 'ironing')->count(),
+            'pending'   => Order::where(function ($q) {
+                $q->where(function ($sq) {
+                    $sq->where('payment_type', 'postpaid')
+                       ->where('status', 'pending');
+                })->orWhere(function ($sq) {
+                    $sq->where('payment_type', 'prepaid')
+                       ->whereIn('payment_status', ['paid', 'verified'])
+                       ->where('status', 'paid');
+                });
+            })->count(),
+            'washing'   => Order::where('status', 'washing')
+                ->where(function ($q) {
+                    $q->where('payment_type', 'postpaid')
+                      ->orWhere(function ($sq) {
+                          $sq->where('payment_type', 'prepaid')
+                             ->whereIn('payment_status', ['paid', 'verified']);
+                      });
+                })->count(),
+            'ironing'   => Order::where('status', 'ironing')
+                ->where(function ($q) {
+                    $q->where('payment_type', 'postpaid')
+                      ->orWhere(function ($sq) {
+                          $sq->where('payment_type', 'prepaid')
+                             ->whereIn('payment_status', ['paid', 'verified']);
+                      });
+                })->count(),
             'finished_today' => Order::where('status', 'finished')
                 ->whereDate('updated_at', today())
-                ->count(),
+                ->where(function ($q) {
+                    $q->where('payment_type', 'postpaid')
+                      ->orWhere(function ($sq) {
+                          $sq->where('payment_type', 'prepaid')
+                             ->whereIn('payment_status', ['paid', 'verified']);
+                      });
+                })->count(),
         ];
 
         // Pesanan baru menunggu diterima (tabel preview, max 6)
         $pendingOrders = Order::with(['customer.user', 'service'])
-            ->where('status', 'pending')
+            ->where(function ($q) {
+                $q->where(function ($sq) {
+                    $sq->where('payment_type', 'postpaid')
+                       ->where('status', 'pending');
+                })->orWhere(function ($sq) {
+                    $sq->where('payment_type', 'prepaid')
+                       ->whereIn('payment_status', ['paid', 'verified'])
+                       ->where('status', 'paid');
+                });
+            })
             ->latest()
             ->take(6)
             ->get();

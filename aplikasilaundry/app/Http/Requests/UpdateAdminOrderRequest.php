@@ -29,8 +29,9 @@ class UpdateAdminOrderRequest extends FormRequest
             'pickup_date' => 'nullable|date',
             'address' => 'required|string|max:500',
             'note' => 'nullable|string|max:500',
-            'status' => 'required|in:pending,received,washing,ironing,finished,delivered',
+            'status' => 'required|in:pending,waiting_payment,waiting_verification,paid,received,washing,ironing,finished,ready_for_payment,completed,cancelled',
             'payment_status' => 'required|in:unpaid,pending,paid,failed',
+            'payment_type' => 'required|in:prepaid,postpaid',
         ];
     }
 }

@@ -11,6 +11,9 @@ class Notification extends Model
 
     protected $fillable = [
         'user_id',
+        'order_id',
+        'order_code',
+        'status',
         'title',
         'message',
         'is_read',
@@ -25,8 +28,30 @@ class Notification extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function order()
+    {
+        return $this->belongsTo(Order::class);
+    }
+
     public function scopeUnread($query)
     {
         return $query->where('is_read', false);
+    }
+
+    /**
+     * Warna badge berdasarkan status laundry.
+     */
+    public function getStatusColorAttribute(): string
+    {
+        return match ($this->status) {
+            'received'          => 'blue',
+            'washing'           => 'amber',
+            'ironing'           => 'orange',
+            'finished',
+            'ready_for_payment',
+            'completed'         => 'emerald',
+            'delivered'         => 'green',
+            default             => 'slate',
+        };
     }
 }

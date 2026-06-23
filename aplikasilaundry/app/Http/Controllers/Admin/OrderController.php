@@ -44,6 +44,10 @@ class OrderController extends Controller
             $query->where('payment_status', $request->payment_status);
         }
 
+        if ($request->filled('payment_type')) {
+            $query->where('payment_type', $request->payment_type);
+        }
+
         $orders = $query->latest()->paginate(15)->withQueryString();
 
         return view('admin.orders.index', compact('orders'));
@@ -58,12 +62,28 @@ class OrderController extends Controller
             'customer.user',
             'service',
             'payment',
+            'items',
             'laundryStatuses' => function ($q) {
                 $q->with('updatedByUser')->oldest();
             }
         ]);
 
         return view('admin.orders.show', compact('order'));
+    }
+
+    /**
+     * Tampilkan halaman struk cetak pesanan.
+     */
+    public function receipt(Order $order): View
+    {
+        $order->load([
+            'customer.user',
+            'service',
+            'payment',
+            'items',
+        ]);
+
+        return view('orders.receipt', compact('order'));
     }
 
     /**
@@ -106,17 +126,15 @@ class OrderController extends Controller
                 'total'          => $total,
                 'status'         => $data['status'],
                 'payment_status' => $data['payment_status'],
+                'payment_type'   => $data['payment_type'],
             ]);
 
-            // Save status history if not pending
-            if ($data['status'] !== 'pending') {
-                LaundryStatus::create([
-                    'order_id'       => $order->id,
-                    'process_status' => $data['status'],
-                    'notes'          => 'Status diinisialisasi oleh Admin saat pembuatan.',
-                    'updated_by'     => Auth::id(),
-                ]);
-            }
+            LaundryStatus::create([
+                'order_id'       => $order->id,
+                'process_status' => $order->status,
+                'notes'          => 'Pesanan baru dibuat oleh Admin.',
+                'updated_by'     => Auth::id(),
+            ]);
         });
 
         return redirect()->route('admin.orders.index')
@@ -160,6 +178,7 @@ class OrderController extends Controller
                 'total'          => $total,
                 'status'         => $data['status'],
                 'payment_status' => $data['payment_status'],
+                'payment_type'   => $data['payment_type'],
             ]);
 
             // If status changed, create status history and notification
@@ -171,10 +190,7 @@ class OrderController extends Controller
                     'updated_by'     => Auth::id(),
                 ]);
 
-                // Notify Customer using Laravel Notification
-                if ($order->customer && $order->customer->user) {
-                    $order->customer->user->notify(new OrderStatusUpdated($order, $data['status']));
-                }
+                // Notify Customer using Laravel Notification (handled automatically by Order model event)
             }
         });
 
@@ -204,11 +220,50 @@ class OrderController extends Controller
         $newStatus = $request->payment_status;
 
         DB::transaction(function () use ($order, $newStatus) {
-            $order->update(['payment_status' => $newStatus]);
+            $oldStatus = $order->status;
+            $updatedStatus = $oldStatus;
+
+            if ($newStatus === 'paid') {
+                $updateData = [
+                    'payment_status' => 'paid',
+                ];
+
+                if ($order->payment_type === 'prepaid') {
+                    $updateData['status'] = 'paid';
+                    $updatedStatus = 'paid';
+                } elseif ($order->payment_type === 'postpaid' && in_array($order->status, ['finished', 'ready_for_payment'])) {
+                    $updateData['status'] = 'completed';
+                    $updatedStatus = 'completed';
+                } else {
+                    $updateData['status'] = 'paid';
+                    $updatedStatus = 'paid';
+                }
+
+                $order->update($updateData);
+            } else {
+                $statusTarget = $order->payment_type === 'prepaid' ? 'waiting_payment' : 'ready_for_payment';
+                $order->update([
+                    'payment_status' => 'failed',
+                    'status' => $statusTarget,
+                ]);
+                $updatedStatus = $statusTarget;
+            }
 
             // Update payment record if exists
             if ($order->payment) {
-                $order->payment->update(['status' => $newStatus]);
+                $order->payment->update(['payment_status' => $newStatus === 'paid' ? 'verified' : 'rejected']);
+            }
+
+            // Log status change to laundry_statuses if changed
+            if ($oldStatus !== $updatedStatus) {
+                LaundryStatus::create([
+                    'order_id'       => $order->id,
+                    'process_status' => $updatedStatus,
+                    'notes'          => $newStatus === 'paid' 
+                        ? 'Pembayaran diverifikasi oleh Admin. Status diperbarui.' 
+                        : 'Pembayaran gagal/ditolak oleh Admin. Status dikembalikan.',
+                    'updated_by'     => Auth::id(),
+                ]);
             }
 
             // Notify Customer using Laravel Notification
@@ -222,5 +277,39 @@ class OrderController extends Controller
             : "Pembayaran pesanan #{$order->order_code} ditolak.";
 
         return back()->with('success', $flash);
+    }
+
+    /**
+     * Halaman Monitoring Laundry untuk Admin.
+     */
+    public function monitoring(Request $request): View
+    {
+        $statusFilter = $request->get('status_filter', 'all');
+
+        // Rekap jumlah order per status monitoring
+        $counts = [
+            'waiting_payment'      => Order::where('status', 'waiting_payment')->count(),
+            'waiting_verification' => Order::where('status', 'waiting_verification')->count(),
+            'washing'              => Order::where('status', 'washing')->count(),
+            'ironing'              => Order::where('status', 'ironing')->count(),
+            'finished'             => Order::whereIn('status', ['ready_for_payment', 'completed', 'finished', 'paid'])->count(),
+            'delivered'            => Order::where('status', 'delivered')->count(),
+            'total'                => Order::count(),
+        ];
+
+        $query = Order::with(['customer.user', 'service'])->latest();
+
+        // Terapkan filter status monitoring
+        if ($statusFilter !== 'all') {
+            if ($statusFilter === 'finished') {
+                $query->whereIn('status', ['ready_for_payment', 'completed', 'finished', 'paid']);
+            } else {
+                $query->where('status', $statusFilter);
+            }
+        }
+
+        $orders = $query->paginate(15)->withQueryString();
+
+        return view('admin.orders.monitoring', compact('orders', 'counts', 'statusFilter'));
     }
 }

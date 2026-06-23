@@ -38,11 +38,11 @@ class DashboardController extends Controller
             'total' => Order::where('customer_id', $customerId)->count(),
 
             'processing' => Order::where('customer_id', $customerId)
-                ->whereIn('status', ['pending', 'received', 'washing', 'ironing'])
+                ->whereIn('status', ['pending', 'waiting_payment', 'waiting_verification', 'paid', 'received', 'washing', 'ironing'])
                 ->count(),
 
             'finished' => Order::where('customer_id', $customerId)
-                ->whereIn('status', ['finished', 'delivered'])
+                ->whereIn('status', ['finished', 'ready_for_payment', 'completed'])
                 ->count(),
 
             'total_payment' => Order::where('customer_id', $customerId)
@@ -50,15 +50,23 @@ class DashboardController extends Controller
                 ->sum('total'),
 
             'chart_processing' => Order::where('customer_id', $customerId)
-                ->whereIn('status', ['pending', 'received', 'washing', 'ironing'])
+                ->whereIn('status', ['pending', 'waiting_payment', 'waiting_verification', 'paid', 'received', 'washing', 'ironing'])
                 ->count(),
 
             'chart_finished' => Order::where('customer_id', $customerId)
-                ->whereIn('status', ['finished', 'delivered'])
+                ->whereIn('status', ['finished', 'ready_for_payment', 'completed'])
                 ->count(),
 
             'chart_pending_payment' => Order::where('customer_id', $customerId)
-                ->whereIn('payment_status', ['unpaid', 'pending'])
+                ->where('status', '!=', 'cancelled')
+                ->where('payment_status', '!=', 'paid')
+                ->where(function ($q) {
+                    $q->where('payment_type', 'prepaid')
+                      ->orWhere(function ($sq) {
+                          $sq->where('payment_type', 'postpaid')
+                             ->whereIn('status', ['finished', 'ready_for_payment', 'completed']);
+                      });
+                })
                 ->count(),
 
             'chart_failed' => Order::where('customer_id', $customerId)

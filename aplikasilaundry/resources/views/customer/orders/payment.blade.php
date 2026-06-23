@@ -1,6 +1,9 @@
 @extends('layouts.customer')
 
 @section('content')
+@if($snapToken)
+<script type="text/javascript" src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+@endif
 <div class="px-4 pb-24">
 
     {{-- Header --}}
@@ -139,6 +142,47 @@
                 </div>
 
                 @else
+                @if($snapToken)
+                {{-- Pembayaran Instan via Midtrans --}}
+                <div class="mb-5 p-6 bg-slate-800 rounded-3xl border border-slate-700 space-y-3">
+                    <h4 class="text-xs font-black text-blue-400 uppercase tracking-widest">
+                        💳 Pembayaran Instan (Midtrans)
+                    </h4>
+                    <p class="text-[11px] text-slate-400 font-medium leading-relaxed">
+                        Bayar secara otomatis menggunakan QRIS (GoPay, OVO), Transfer Bank (Virtual Account) tanpa menutup halaman ini.
+                    </p>
+                    <button type="button"
+                            id="payWithMidtransBtn"
+                            class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-2xl font-black text-sm transition shadow-lg shadow-blue-900/40 active:scale-95 flex items-center justify-center gap-2">
+                        Bayar via Midtrans
+                    </button>
+                </div>
+                @endif
+
+                {{-- Pembayaran Instan via Xendit --}}
+                <div class="mb-8 p-6 bg-slate-800 rounded-3xl border border-slate-700 space-y-3">
+                    <h4 class="text-xs font-black text-purple-400 uppercase tracking-widest">
+                        💳 Pembayaran Instan (Xendit)
+                    </h4>
+                    <p class="text-[11px] text-slate-400 font-medium leading-relaxed">
+                        Bayar dengan aman menggunakan Virtual Account, QRIS, E-Wallet, atau gerai retail (Alfamart) melalui tagihan Xendit.
+                    </p>
+                    <a href="{{ route('customer.orders.xendit-checkout', $order) }}"
+                       class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3.5 rounded-2xl font-black text-sm transition shadow-lg shadow-purple-900/40 active:scale-95 flex items-center justify-center gap-2">
+                        Bayar via Xendit
+                    </a>
+                </div>
+
+                {{-- Divider --}}
+                <div class="relative flex items-center justify-center my-6">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-slate-700/60"></div>
+                    </div>
+                    <span class="relative px-4 bg-slate-900 text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">
+                        atau upload bukti manual
+                    </span>
+                </div>
+
                 {{-- Form upload bukti --}}
                 <h3 class="relative text-xl font-black mb-8 italic">Konfirmasi Pembayaran</h3>
 
@@ -310,6 +354,26 @@ document.addEventListener('DOMContentLoaded', function () {
             dropZone.addEventListener(ev, e => {
                 e.preventDefault();
                 dropZoneUI.classList.remove('border-blue-500', 'bg-slate-800/50');
+            });
+        });
+    }
+    // Integrasi Midtrans
+    const payBtn = document.getElementById('payWithMidtransBtn');
+    if (payBtn) {
+        payBtn.addEventListener('click', function () {
+            snap.pay('{{ $snapToken }}', {
+                onSuccess: function(result){
+                    window.location.href = "{{ route('customer.orders.show', $order) }}?payment=success";
+                },
+                onPending: function(result){
+                    window.location.reload();
+                },
+                onError: function(result){
+                    window.location.reload();
+                },
+                onClose: function(){
+                    // user closed popup
+                }
             });
         });
     }

@@ -3,13 +3,18 @@
 @section('content')
 @php
     $statusConfig = [
-        ''          => ['label' => 'Semua',     'badge' => 'bg-slate-100 text-slate-600',    'row' => ''],
-        'pending'   => ['label' => 'Pending',   'badge' => 'bg-gray-100 text-gray-500',      'row' => 'bg-gray-100 text-gray-500'],
-        'received'  => ['label' => 'Diterima',  'badge' => 'bg-blue-100 text-blue-600',      'row' => 'bg-blue-100 text-blue-600'],
-        'washing'   => ['label' => 'Dicuci',    'badge' => 'bg-amber-100 text-amber-600',    'row' => 'bg-amber-100 text-amber-600'],
-        'ironing'   => ['label' => 'Disetrika', 'badge' => 'bg-orange-100 text-orange-600',  'row' => 'bg-orange-100 text-orange-600'],
-        'finished'  => ['label' => 'Selesai',   'badge' => 'bg-emerald-100 text-emerald-600','row' => 'bg-emerald-100 text-emerald-600'],
-        'delivered' => ['label' => 'Dikirim',   'badge' => 'bg-green-600 text-white',        'row' => 'bg-green-600 text-white'],
+        ''                     => ['label' => 'Semua',               'badge' => 'bg-slate-100 text-slate-600',        'row' => ''],
+        'pending'              => ['label' => 'Pending',             'badge' => 'bg-gray-100 text-gray-500',          'row' => 'bg-gray-100 text-gray-500'],
+        'waiting_payment'      => ['label' => 'Menunggu Bayar',      'badge' => 'bg-rose-100 text-rose-600',          'row' => 'bg-rose-100 text-rose-600'],
+        'waiting_verification' => ['label' => 'Menunggu Verifikasi', 'badge' => 'bg-amber-100 text-amber-600',        'row' => 'bg-amber-100 text-amber-600'],
+        'paid'                 => ['label' => 'Lunas',               'badge' => 'bg-blue-100 text-blue-600',          'row' => 'bg-blue-100 text-blue-600'],
+        'received'             => ['label' => 'Diterima',            'badge' => 'bg-blue-100 text-blue-600',          'row' => 'bg-blue-100 text-blue-600'],
+        'washing'              => ['label' => 'Dicuci',              'badge' => 'bg-amber-100 text-amber-600',        'row' => 'bg-amber-100 text-amber-600'],
+        'ironing'              => ['label' => 'Disetrika',           'badge' => 'bg-orange-100 text-orange-600',      'row' => 'bg-orange-100 text-orange-600'],
+        'finished'             => ['label' => 'Selesai',             'badge' => 'bg-emerald-100 text-emerald-600',    'row' => 'bg-emerald-100 text-emerald-600'],
+        'ready_for_payment'    => ['label' => 'Siap Bayar',          'badge' => 'bg-emerald-100 text-emerald-600',    'row' => 'bg-emerald-100 text-emerald-600'],
+        'completed'            => ['label' => 'Selesai Transaksi',   'badge' => 'bg-green-600 text-white',            'row' => 'bg-green-600 text-white'],
+        'cancelled'            => ['label' => 'Dibatalkan',          'badge' => 'bg-red-100 text-red-600',            'row' => 'bg-red-100 text-red-600'],
     ];
 @endphp
 
@@ -190,8 +195,8 @@
                                     </svg>
                                 </a>
 
-                                {{-- Bayar (hanya jika belum bayar) --}}
-                                @if($order->payment_status === 'unpaid')
+                                {{-- Bayar (hanya jika belum bayar dan (prepaid atau postpaid yang sudah selesai/ready)) --}}
+                                @if($order->payment_status === 'unpaid' && ($order->isPrepaid() || in_array($order->status, ['finished', 'ready_for_payment', 'completed'])))
                                 <a href="{{ route('customer.orders.payment', $order) }}"
                                    title="Bayar Sekarang"
                                    class="p-2 bg-rose-50 text-rose-600 rounded-xl hover:bg-rose-600 hover:text-white transition shadow-sm">

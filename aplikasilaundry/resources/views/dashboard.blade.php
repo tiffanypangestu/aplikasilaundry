@@ -105,19 +105,22 @@
                         <tbody class="divide-y divide-slate-50">
                             @forelse($recentOrders as $order)
                             <tr class="hover:bg-slate-50/50 transition-colors">
-                                <td class="px-8 py-5 font-black text-slate-700">#{{ $order->order_code }}</td>
+                                <td class="px-8 py-5 font-black text-slate-700">
+                                     #{{ $order->order_code }}
+                                     <span class="block text-[9px] font-black text-slate-400 mt-1 uppercase tracking-wider">{{ $order->payment_type }}</span>
+                                 </td>
                                 <td class="px-8 py-5 text-sm font-bold text-slate-600">{{ $order->service->service_name ?? '—' }}</td>
                                 <td class="px-8 py-5 text-xs font-bold text-slate-500">
                                     {{ $order->created_at->translatedFormat('d M Y') }}
                                 </td>
                                 <td class="px-8 py-5 text-center">
                                     <span class="px-3.5 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider
-                                        @if($order->status == 'pending') bg-slate-100 text-slate-500
-                                        @elseif($order->status == 'received' || $order->status == 'washing') bg-blue-50 text-blue-600
-                                        @elseif($order->status == 'ironing') bg-amber-50 text-amber-600
-                                        @elseif($order->status == 'finished' || $order->status == 'delivered') bg-emerald-50 text-emerald-600
+                                        @if(in_array($order->status, ['pending', 'waiting_payment'])) bg-slate-100 text-slate-500
+                                        @elseif(in_array($order->status, ['waiting_verification', 'ironing'])) bg-amber-50 text-amber-600
+                                        @elseif(in_array($order->status, ['received', 'washing', 'paid'])) bg-blue-50 text-blue-600
+                                        @elseif(in_array($order->status, ['finished', 'ready_for_payment', 'completed'])) bg-emerald-50 text-emerald-600
                                         @else bg-rose-50 text-rose-600 @endif">
-                                        {{ ucfirst($order->status) }}
+                                        {{ ucfirst(str_replace('_', ' ', $order->status)) }}
                                     </span>
                                 </td>
                                 <td class="px-8 py-5 font-black text-slate-800">

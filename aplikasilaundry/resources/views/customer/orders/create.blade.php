@@ -150,6 +150,50 @@
                         </select>
                     </div>
 
+                    {{-- Tipe Pembayaran --}}
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">Tipe Pembayaran</label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {{-- Prepaid Card --}}
+                            <label class="relative flex items-center p-5 bg-white border border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 transition duration-150 payment-type-card" id="cardPrepaid">
+                                <input type="radio" name="payment_type" value="prepaid" class="w-4.5 h-4.5 text-blue-600 border-slate-300 focus:ring-blue-500 mr-4" {{ old('payment_type', 'prepaid') === 'prepaid' ? 'checked' : '' }} required>
+                                <div>
+                                    <span class="block text-xs font-black text-slate-800 leading-none">Bayar Sekarang</span>
+                                    <span class="block text-[10px] text-slate-400 font-bold mt-2 leading-relaxed">Cucian baru akan dicuci setelah pembayaran Anda diverifikasi oleh admin.</span>
+                                </div>
+                            </label>
+                            {{-- Postpaid Card --}}
+                            <label class="relative flex items-center p-5 bg-white border border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 transition duration-150 payment-type-card" id="cardPostpaid">
+                                <input type="radio" name="payment_type" value="postpaid" class="w-4.5 h-4.5 text-blue-600 border-slate-300 focus:ring-blue-500 mr-4" {{ old('payment_type') === 'postpaid' ? 'checked' : '' }}>
+                                <div>
+                                    <span class="block text-xs font-black text-slate-800 leading-none">Bayar Setelah Laundry Selesai</span>
+                                    <span class="block text-[10px] text-slate-400 font-bold mt-2 leading-relaxed">Cucian langsung diproses. Pembayaran wajib dilunasi setelah laundry selesai.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    {{-- Daftar Pakaian --}}
+                    <div class="border-t border-slate-100 pt-6">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">Daftar Pakaian</label>
+                        <p class="text-xs text-slate-400 font-bold mb-4 ml-1">Masukkan rincian pakaian untuk menghindari risiko tertukar atau hilang.</p>
+                        
+                        <div id="itemsContainer" class="space-y-3">
+                            {{-- Baris item pakaian akan dimasukkan di sini oleh JS --}}
+                        </div>
+
+                        <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                            <button type="button" id="btnAddItem" class="inline-flex items-center gap-2 bg-blue-50 text-blue-600 px-5 py-2.5 rounded-xl text-xs font-black hover:bg-blue-600 hover:text-white transition shadow-sm select-none">
+                                <span>➕</span> Tambah Pakaian
+                            </button>
+                            <div class="text-right">
+                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Total Pieces</span>
+                                <span class="text-xl font-black text-slate-800" id="displayTotalPieces">0</span>
+                                <input type="hidden" name="total_pieces" id="total_pieces" value="0">
+                            </div>
+                        </div>
+                    </div>
+
                     {{-- Additional Notes --}}
                     <div>
                         <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">Catatan Tambahan (Opsional)</label>
@@ -343,6 +387,91 @@ document.addEventListener('DOMContentLoaded', function () {
     serviceRadios.forEach(radio => radio.addEventListener('change', updateSummary));
     weightInput.addEventListener('input', updateSummary);
     pickupDate.addEventListener('change', updateSummary);
+
+    function updatePaymentTypeCards() {
+        document.querySelectorAll('.payment-type-card').forEach(card => {
+            const radio = card.querySelector('input[type="radio"]');
+            if (radio.checked) {
+                card.classList.add('border-blue-600', 'bg-blue-50/20', 'shadow-lg', 'shadow-blue-50/50');
+                card.classList.remove('border-slate-200');
+            } else {
+                card.classList.remove('border-blue-600', 'bg-blue-50/20', 'shadow-lg', 'shadow-blue-50/50');
+                card.classList.add('border-slate-200');
+            }
+        });
+    }
+
+    // Daftar Pakaian (Dynamic rows)
+    const itemsContainer = document.getElementById('itemsContainer');
+    const btnAddItem = document.getElementById('btnAddItem');
+    const displayTotalPieces = document.getElementById('displayTotalPieces');
+    const hiddenTotalPieces = document.getElementById('total_pieces');
+    let itemIndex = 0;
+
+    function createItemRow(itemName = '', qty = 1) {
+        const index = itemIndex++;
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-3 item-row bg-slate-50/50 p-4 rounded-2xl border border-slate-100 transition-all';
+        row.innerHTML = `
+            <div class="flex-1">
+                <input type="text" name="items[${index}][item_name]" value="${itemName}" placeholder="Contoh: Kaos, Celana, Jaket" required
+                       class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition">
+            </div>
+            <div class="w-32 flex items-center border border-slate-200 rounded-xl bg-white overflow-hidden">
+                <button type="button" class="w-8 h-9 flex items-center justify-center font-black text-slate-500 hover:bg-slate-50 btn-qty-minus select-none">-</button>
+                <input type="number" name="items[${index}][quantity]" value="${qty}" min="1" max="100" required
+                       class="w-16 h-9 border-0 bg-transparent text-center font-black text-slate-800 focus:ring-0 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-xs qty-input">
+                <button type="button" class="w-8 h-9 flex items-center justify-center font-black text-slate-500 hover:bg-slate-50 btn-qty-plus select-none">+</button>
+            </div>
+            <button type="button" class="p-2.5 text-rose-500 hover:bg-rose-50 rounded-xl transition btn-remove-row">
+                🗑️
+            </button>
+        `;
+
+        // Quantity Minus
+        row.querySelector('.btn-qty-minus').addEventListener('click', function() {
+            const input = row.querySelector('.qty-input');
+            const val = parseInt(input.value) || 1;
+            if (val > 1) {
+                input.value = val - 1;
+                calculateTotalPieces();
+            }
+        });
+
+        // Quantity Plus
+        row.querySelector('.btn-qty-plus').addEventListener('click', function() {
+            const input = row.querySelector('.qty-input');
+            const val = parseInt(input.value) || 0;
+            input.value = val + 1;
+            calculateTotalPieces();
+        });
+
+        row.querySelector('.qty-input').addEventListener('input', calculateTotalPieces);
+
+        row.querySelector('.btn-remove-row').addEventListener('click', function() {
+            row.remove();
+            calculateTotalPieces();
+        });
+
+        itemsContainer.appendChild(row);
+        calculateTotalPieces();
+    }
+
+    function calculateTotalPieces() {
+        let total = 0;
+        document.querySelectorAll('.qty-input').forEach(input => {
+            total += parseInt(input.value) || 0;
+        });
+        displayTotalPieces.textContent = total;
+        hiddenTotalPieces.value = total;
+    }
+
+    btnAddItem.addEventListener('click', () => createItemRow('', 1));
+
+    // Tambahkan 1 baris pertama secara default
+    createItemRow('', 1);
+
+    updatePaymentTypeCards();
 
     // Initial load call
     updateSummary();

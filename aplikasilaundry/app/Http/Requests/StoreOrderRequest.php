@@ -28,6 +28,11 @@ class StoreOrderRequest extends FormRequest
             'pickup_date'   => 'required|date|after_or_equal:today',
             'pickup_address' => 'required|string|max:500',
             'notes'         => 'nullable|string|max:500',
+            'payment_type'  => 'required|in:prepaid,postpaid',
+            'total_pieces'  => 'nullable|integer|min:1|max:1000',
+            'items'         => 'nullable|array',
+            'items.*.item_name' => 'required_with:items|string|max:255',
+            'items.*.quantity'  => 'required_with:items|integer|min:1|max:100',
         ];
     }
 
@@ -49,6 +54,15 @@ class StoreOrderRequest extends FormRequest
             'pickup_address.required'  => 'Alamat penjemputan wajib diisi.',
             'pickup_address.max'       => 'Alamat tidak boleh lebih dari 500 karakter.',
             'notes.max'                => 'Catatan tidak boleh lebih dari 500 karakter.',
+            'payment_type.required'    => 'Tipe pembayaran wajib dipilih.',
+            'payment_type.in'          => 'Tipe pembayaran tidak valid.',
+            'items.*.item_name.required_with' => 'Nama pakaian wajib diisi.',
+            'items.*.item_name.string'        => 'Nama pakaian harus berupa teks.',
+            'items.*.item_name.max'           => 'Nama pakaian tidak boleh lebih dari 255 karakter.',
+            'items.*.quantity.required_with'  => 'Jumlah pakaian wajib diisi.',
+            'items.*.quantity.integer'        => 'Jumlah pakaian harus berupa angka bulat.',
+            'items.*.quantity.min'            => 'Jumlah pakaian minimal 1.',
+            'items.*.quantity.max'            => 'Jumlah pakaian maksimal 100.',
         ];
     }
 }

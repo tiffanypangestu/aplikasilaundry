@@ -19,13 +19,18 @@ class DashboardController extends Controller
             'total_customer'   => Customer::count(),
             'total_employee'   => Employee::count(),
             'total_order'      => Order::count(),
-            'total_revenue'    => Order::where('status', 'finished')->sum('total'),
-            'pending_orders'   => Order::where('status', 'pending')->count(),
-            'processing_orders'=> Order::whereIn('status', ['received', 'washing', 'ironing'])->count(),
-            'finished_orders'  => Order::where('status', 'finished')->count(),
+            'total_revenue'    => Order::where('status', 'completed')->sum('total'),
+            'pending_orders'   => Order::whereIn('status', ['pending', 'waiting_payment', 'waiting_verification', 'paid'])->count(),
+            'processing_orders'=> Order::whereIn('status', ['received', 'washing', 'ironing', 'finished', 'ready_for_payment'])->count(),
+            'finished_orders'  => Order::where('status', 'completed')->count(),
             'total_service'    => Service::active()->count(),
             'revenue_today'    => Order::whereDate('created_at', today())->sum('total'),
             'orders_today'     => Order::whereDate('created_at', today())->count(),
+            'order_prepaid'    => Order::where('payment_type', 'prepaid')->count(),
+            'order_postpaid'   => Order::where('payment_type', 'postpaid')->count(),
+            'payment_pending'  => Order::where('payment_status', 'pending')->count(),
+            'payment_verified' => Order::where('payment_status', 'paid')->count(),
+            'pendapatan'       => Order::where('payment_status', 'paid')->sum('total'),
         ];
 
         // Revenue last 7 days (for line chart)

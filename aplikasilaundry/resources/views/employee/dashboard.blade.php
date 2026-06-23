@@ -115,7 +115,10 @@
                         <p class="font-black text-blue-600 hover:underline">
                             <a href="{{ route('employee.orders.show', $order) }}">#{{ $order->order_code }}</a>
                         </p>
-                        <p class="text-xs text-slate-400 font-medium mt-0.5 italic">{{ $order->service->service_name }}</p>
+                        <span class="inline-block text-[9px] font-black {{ $order->isPrepaid() ? 'text-purple-600 bg-purple-50' : 'text-amber-600 bg-amber-50' }} px-2 py-0.5 rounded mt-1.5 uppercase tracking-wider">
+                            {{ $order->payment_type }}
+                        </span>
+                        <p class="text-xs text-slate-400 font-medium mt-1 italic">{{ $order->service->service_name }}</p>
                     </td>
                     <td class="px-8 py-5">
                         <div class="flex items-center">

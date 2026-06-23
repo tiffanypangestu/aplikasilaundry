@@ -190,8 +190,16 @@
                                     #{{ $order->order_code }}
                                 </p>
                                 <span class="inline-block text-[9px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded mt-1.5 uppercase tracking-wider">
-                                    {{ $order->delivery_fee > 0 ? 'Antar Jemput' : 'Diantar' }}
+                                     {{ $order->delivery_fee > 0 ? 'Antar Jemput' : 'Diambil Sendiri' }}
                                 </span>
+                                <span class="inline-block text-[9px] font-black {{ $order->isPrepaid() ? 'text-purple-600 bg-purple-50' : 'text-amber-600 bg-amber-50' }} px-2 py-0.5 rounded mt-1.5 uppercase tracking-wider">
+                                     {{ $order->payment_type }}
+                                </span>
+                                @if($order->isPrepaid() && $order->payment_status !== 'paid')
+                                <span class="inline-block text-[9px] font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded mt-1.5 uppercase tracking-wider">
+                                     Belum Lunas
+                                </span>
+                                @endif
                                 <span class="block text-[9px] text-slate-400 font-bold mt-1.5">{{ $order->created_at->format('d M Y - H:i') }}</span>
                             </div>
                         </div>
@@ -206,7 +214,7 @@
                     {{-- Layanan --}}
                     <td class="bg-white px-6 py-5 border-y border-slate-100 shadow-sm transition-all duration-200 group-hover:shadow-md">
                         <p class="font-black text-slate-800 text-sm leading-none">{{ $order->service->service_name }}</p>
-                        <p class="text-xs text-slate-400 font-bold mt-1.5">{{ round($order->weight) }} Item</p>
+                        <p class="text-xs text-slate-400 font-bold mt-1.5">{{ number_format($order->weight, 0) }} Kg</p>
                     </td>
 
                     {{-- Berat --}}
@@ -289,7 +297,7 @@
 
                             {{-- Description at the bottom --}}
                             <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wide">
-                                {{ $steps[$order->status]['desc'] }}
+                                {{ $steps[$order->status]['desc'] ?? ucfirst(str_replace('_', ' ', $order->status)) }}
                             </span>
                         </div>
                     </td>
@@ -314,7 +322,7 @@
                                 </svg>
                                 Detail
                             </a>
-                            @if($order->status !== 'finished')
+                            @if(!in_array($order->status, ['finished', 'ready_for_payment', 'completed', 'delivered']))
                             <a href="{{ route('employee.orders.show', [$order, 'flow' => $isStatusPage ? 'status' : 'proses', 'mode' => 'update']) }}"
                                class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-black hover:bg-blue-700 hover:scale-[1.02] active:scale-95 transition duration-150 shadow-md shadow-blue-200">
                                 Update Status

@@ -35,8 +35,13 @@
                             <x-nav-link :href="route('customer.orders.latest')" :active="request()->routeIs('customer.orders.latest') || request()->routeIs('customer.orders.show') || request()->routeIs('customer.orders.tracking') || request()->routeIs('customer.orders.payment')">
                                 {{ __('Detail Pesanan') }}
                             </x-nav-link>
-                            <x-nav-link :href="route('customer.notifications')" :active="request()->routeIs('customer.notifications')">
+                            <x-nav-link :href="route('customer.notifications')" :active="request()->routeIs('customer.notifications')" class="relative">
                                 {{ __('Notifikasi') }}
+                                @if(Auth::user()->notifications()->unread()->count() > 0)
+                                    <span class="ms-1.5 px-2 py-0.5 text-xs font-bold bg-blue-100 text-blue-700 rounded-full">
+                                        {{ Auth::user()->notifications()->unread()->count() }}
+                                    </span>
+                                @endif
                             </x-nav-link>
                         @endif
                     @endauth

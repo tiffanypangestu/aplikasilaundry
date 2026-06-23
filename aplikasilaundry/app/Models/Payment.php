@@ -15,7 +15,11 @@ class Payment extends Model
         'amount',
         'proof_image',
         'payment_status',
+        'snap_token',
+        'transaction_id',
+        'invoice_url',
     ];
+
 
     protected $casts = [
         'amount' => 'decimal:2',
@@ -24,6 +28,11 @@ class Payment extends Model
     public function order()
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function canBeProcessed(): bool
+    {
+        return $this->payment_status === 'verified';
     }
 
     public function scopeVerified($query)

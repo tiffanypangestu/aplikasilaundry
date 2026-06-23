@@ -2,48 +2,89 @@
 
 @section('content')
 @php
-    /**
-     * Definisi urutan & metadata setiap tahap.
-     * Kunci = nilai enum di tabel laundry_statuses.process_status.
-     */
+    // Kumpulkan status yang SUDAH tercatat di laundry_statuses (eager loaded, oldest order)
+    $allLogs = $order->laundryStatuses;
+    $logStatuses = $allLogs->pluck('process_status')->toArray();
+
+    // Map each of the 5 visual stages to their actual log/status detection:
+    // 1. Pesanan Diterima: achieved if we have any of: pending, waiting_payment, waiting_verification, paid, received (or any later stage)
+    $hasReceived = !empty(array_intersect(['pending', 'waiting_payment', 'waiting_verification', 'paid', 'received', 'washing', 'ironing', 'finished', 'ready_for_payment', 'completed', 'delivered'], $logStatuses));
+    $receivedLog = $allLogs->firstWhere('process_status', 'received') 
+        ?? $allLogs->firstWhere('process_status', 'paid') 
+        ?? $allLogs->firstWhere('process_status', 'waiting_verification')
+        ?? $allLogs->firstWhere('process_status', 'waiting_payment')
+        ?? $allLogs->firstWhere('process_status', 'pending');
+
+    // 2. Sedang Dicuci: achieved if washing, ironing, finished, ready_for_payment, completed, delivered
+    $hasWashing = !empty(array_intersect(['washing', 'ironing', 'finished', 'ready_for_payment', 'completed', 'delivered'], $logStatuses));
+    $washingLog = $allLogs->firstWhere('process_status', 'washing');
+
+    // 3. Sedang Disetrika: achieved if ironing, finished, ready_for_payment, completed, delivered
+    $hasIroning = !empty(array_intersect(['ironing', 'finished', 'ready_for_payment', 'completed', 'delivered'], $logStatuses));
+    $ironingLog = $allLogs->firstWhere('process_status', 'ironing');
+
+    // 4. Selesai: achieved if finished, ready_for_payment, completed, delivered
+    $hasFinished = !empty(array_intersect(['finished', 'ready_for_payment', 'completed', 'delivered'], $logStatuses));
+    $finishedLog = $allLogs->firstWhere('process_status', 'completed') 
+        ?? $allLogs->firstWhere('process_status', 'ready_for_payment') 
+        ?? $allLogs->firstWhere('process_status', 'finished');
+
+    // 5. Diantar: achieved if delivered
+    $hasDelivered = in_array('delivered', $logStatuses);
+    $deliveredLog = $allLogs->firstWhere('process_status', 'delivered');
+
     $stages = [
         'received' => [
-            'step'  => 1,
-            'label' => 'Diterima',
-            'desc'  => 'Pakaian telah diterima oleh petugas laundry.',
-            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>',
-            'color' => 'blue',
+            'step'        => 1,
+            'label'       => 'Pesanan Diterima',
+            'desc'        => 'Pakaian telah diterima oleh petugas laundry.',
+            'icon'        => 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4',
+            'color'       => 'blue',
+            'is_achieved' => $hasReceived,
+            'log'         => $receivedLog,
         ],
         'washing' => [
-            'step'  => 2,
-            'label' => 'Dicuci',
-            'desc'  => 'Pakaian sedang dalam proses pencucian.',
-            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>',
-            'color' => 'amber',
+            'step'        => 2,
+            'label'       => 'Sedang Dicuci',
+            'desc'        => 'Pakaian sedang dalam proses pencucian.',
+            'icon'        => 'M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12',
+            'color'       => 'amber',
+            'is_achieved' => $hasWashing,
+            'log'         => $washingLog,
         ],
         'ironing' => [
-            'step'  => 3,
-            'label' => 'Disetrika',
-            'desc'  => 'Pakaian bersih sedang disetrika dengan rapi.',
-            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>',
-            'color' => 'orange',
+            'step'        => 3,
+            'label'       => 'Sedang Disetrika',
+            'desc'        => 'Pakaian bersih sedang disetrika dengan rapi.',
+            'icon'        => 'M19 18H5a2 2 0 01-2-2V9.5a2.5 2.5 0 012.5-2.5h7.32a3 3 0 012.63 1.56l2.18 3.82A2 2 0 0118.89 15H17M13 7V5.5A1.5 1.5 0 0011.5 4h-4',
+            'color'       => 'orange',
+            'is_achieved' => $hasIroning,
+            'log'         => $ironingLog,
         ],
         'finished' => [
-            'step'  => 4,
-            'label' => 'Selesai',
-            'desc'  => 'Pakaian siap diambil atau diantar.',
-            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>',
-            'color' => 'emerald',
+            'step'        => 4,
+            'label'       => 'Selesai',
+            'desc'        => 'Pakaian siap diambil atau diantar.',
+            'icon'        => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+            'color'       => 'emerald',
+            'is_achieved' => $hasFinished,
+            'log'         => $finishedLog,
+        ],
+        'delivered' => [
+            'step'        => 5,
+            'label'       => 'Diantar',
+            'desc'        => 'Pakaian telah diserahkan ke pelanggan.',
+            'icon'        => 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4',
+            'color'       => 'green',
+            'is_achieved' => $hasDelivered,
+            'log'         => $deliveredLog,
         ],
     ];
-
-    // Kumpulkan status yang SUDAH tercatat di laundry_statuses (eager loaded)
-    $achievedStatuses = $order->laundryStatuses->pluck('process_status')->toArray();
 
     // Cari tahap terakhir yang sudah dicapai
     $latestAchievedStep = 0;
     foreach ($stages as $key => $info) {
-        if (in_array($key, $achievedStatuses)) {
+        if ($info['is_achieved']) {
             $latestAchievedStep = $info['step'];
         }
     }
@@ -55,10 +96,39 @@
             ->addDays($order->service->estimated_days);
     }
 
-    // Warna progress bar (% dari 4 tahap)
+    // Warna progress bar (% dari 5 tahap)
     $progressPercent = $latestAchievedStep > 0
-        ? min(100, round(($latestAchievedStep / 4) * 100))
+        ? min(100, round(($latestAchievedStep / 5) * 100))
         : 0;
+
+    $metodePembayaran = strtoupper($order->payment_type);
+    if ($order->payment) {
+        $metodePembayaran .= ' (' . strtoupper(str_replace('_', ' ', $order->payment->payment_method)) . ')';
+    }
+
+    $payStatusMap = [
+        'unpaid'  => ['label' => 'Belum Dibayar', 'class' => 'bg-rose-100 text-rose-700 border border-rose-200'],
+        'pending' => ['label' => 'Menunggu Verifikasi', 'class' => 'bg-amber-100 text-amber-700 border border-amber-200'],
+        'paid'    => ['label' => 'Lunas', 'class' => 'bg-emerald-100 text-emerald-700 border border-emerald-200'],
+        'failed'  => ['label' => 'Ditolak', 'class' => 'bg-red-100 text-red-700 border border-red-200'],
+    ];
+    $ps = $payStatusMap[$order->payment_status] ?? ['label' => $order->payment_status, 'class' => 'bg-slate-100 text-slate-700'];
+
+    $statusMap = [
+        'pending'              => ['label' => 'Pending (Antrean)',     'class' => 'bg-slate-100 text-slate-700 border border-slate-200'],
+        'waiting_payment'      => ['label' => 'Menunggu Pembayaran',   'class' => 'bg-rose-100 text-rose-700 border border-rose-200'],
+        'waiting_verification' => ['label' => 'Menunggu Verifikasi',   'class' => 'bg-amber-100 text-amber-700 border border-amber-200'],
+        'paid'                 => ['label' => 'Pembayaran Lunas',      'class' => 'bg-blue-100 text-blue-700 border border-blue-200'],
+        'received'             => ['label' => 'Diterima Laundry',      'class' => 'bg-indigo-100 text-indigo-700 border border-indigo-200'],
+        'washing'              => ['label' => 'Sedang Dicuci',         'class' => 'bg-sky-100 text-sky-700 border border-sky-200'],
+        'ironing'              => ['label' => 'Sedang Disetrika',      'class' => 'bg-orange-100 text-orange-700 border border-orange-200'],
+        'finished'             => ['label' => 'Selesai Laundry',       'class' => 'bg-teal-100 text-teal-700 border border-teal-200'],
+        'ready_for_payment'    => ['label' => 'Siap Dibayar',          'class' => 'bg-purple-100 text-purple-700 border border-purple-200'],
+        'completed'            => ['label' => 'Transaksi Selesai',     'class' => 'bg-emerald-100 text-emerald-700 border border-emerald-200'],
+        'delivered'            => ['label' => 'Terkirim / Diambil',    'class' => 'bg-green-100 text-green-700 border border-green-200'],
+        'cancelled'            => ['label' => 'Dibatalkan',            'class' => 'bg-rose-100 text-rose-700 border border-rose-200'],
+    ];
+    $statusInfo = $statusMap[$order->status] ?? ['label' => $order->status, 'class' => 'bg-slate-100 text-slate-700'];
 @endphp
 
 <div class="px-4 pb-24">
@@ -91,17 +161,16 @@
 
             {{-- Track progress (aktif) --}}
             <div class="absolute top-5 left-[10%] h-1 bg-blue-600 rounded-full transition-all duration-700"
-                 style="width: {{ $progressPercent > 0 ? 'calc(' . $progressPercent . '% * 0.8)' : '0%' }}">
+                 style="width: {{ $latestAchievedStep > 1 ? (($latestAchievedStep - 1) / 4) * 80 : 0 }}%">
             </div>
 
             {{-- Nodes --}}
             <div class="relative flex justify-between px-[10%]">
                 @foreach($stages as $stageKey => $stage)
                 @php
-                    $isAchieved = in_array($stageKey, $achievedStatuses);
+                    $isAchieved = $stage['is_achieved'];
                     $isCurrent  = $latestAchievedStep === $stage['step'];
-                    // Cari data aktual dari laundry_statuses untuk stage ini
-                    $stageRecord = $order->laundryStatuses->firstWhere('process_status', $stageKey);
+                    $stageRecord = $stage['log'];
                 @endphp
                 <div class="flex flex-col items-center">
                     {{-- Node circle --}}
@@ -186,21 +255,22 @@
                     </span>
                 </div>
                 <div class="flex justify-between items-center py-4">
-                    <span class="text-slate-400 text-sm font-bold">Status Proses</span>
-                    @php
-                        $currentStageInfo = $latestAchievedStep > 0
-                            ? collect($stages)->firstWhere('step', $latestAchievedStep)
-                            : null;
-                    @endphp
-                    @if($currentStageInfo)
-                        <span class="font-black text-blue-400 uppercase text-xs tracking-widest">
-                            {{ $currentStageInfo['label'] }}
-                        </span>
-                    @else
-                        <span class="font-black text-slate-500 text-xs uppercase tracking-widest">
-                            Menunggu Penjemputan
-                        </span>
-                    @endif
+                    <span class="text-slate-400 text-sm font-bold">Metode Pembayaran</span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-900/40 text-blue-300 border border-blue-800/60">
+                        {{ $metodePembayaran }}
+                    </span>
+                </div>
+                <div class="flex justify-between items-center py-4">
+                    <span class="text-slate-400 text-sm font-bold">Status Pembayaran</span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider {{ $ps['class'] }}">
+                        {{ $ps['label'] }}
+                    </span>
+                </div>
+                <div class="flex justify-between items-center py-4">
+                    <span class="text-slate-400 text-sm font-bold">Status Laundry</span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider {{ $statusInfo['class'] }}">
+                        {{ $statusInfo['label'] }}
+                    </span>
                 </div>
             </div>
         </div>
@@ -210,139 +280,99 @@
         ══════════════════════════════════════════ --}}
         <div class="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-sm">
             <h3 class="text-xl font-black text-slate-800 mb-8 border-l-4 border-blue-600 pl-4">
-                Riwayat Update Status
+                Timeline Status Laundry
             </h3>
 
             <div class="relative">
-                @if($order->laundryStatuses->isNotEmpty())
-
                 {{-- Garis vertikal timeline --}}
-                <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-slate-100"></div>
+                <div class="absolute left-[17px] top-2 bottom-8 w-0.5 bg-slate-100"></div>
 
                 <div class="space-y-8 relative">
+                    @foreach($stages as $key => $info)
+                        @php
+                            $isDone = $info['is_achieved'];
+                            // Determine color mapping
+                            $colorMap = [
+                                'blue'    => ['dot' => 'bg-blue-600',    'ring' => 'ring-blue-100',    'text' => 'text-blue-600',    'badge' => 'bg-blue-50 text-blue-700 border-blue-100'],
+                                'amber'   => ['dot' => 'bg-amber-500',   'ring' => 'ring-amber-100',   'text' => 'text-amber-600',   'badge' => 'bg-amber-50 text-amber-700 border-amber-100'],
+                                'purple'  => ['dot' => 'bg-purple-600',  'ring' => 'ring-purple-100',  'text' => 'text-purple-600',  'badge' => 'bg-purple-50 text-purple-700 border-purple-100'],
+                                'orange'  => ['dot' => 'bg-orange-500',  'ring' => 'ring-orange-100',  'text' => 'text-orange-600',  'badge' => 'bg-orange-50 text-orange-700 border-orange-100'],
+                                'emerald' => ['dot' => 'bg-emerald-500', 'ring' => 'ring-emerald-100', 'text' => 'text-emerald-600', 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-100'],
+                                'green'   => ['dot' => 'bg-green-600',   'ring' => 'ring-green-100',   'text' => 'text-green-600',   'badge' => 'bg-green-50 text-green-700 border-green-100'],
+                                'slate'   => ['dot' => 'bg-slate-400',   'ring' => 'ring-slate-100',   'text' => 'text-slate-600',   'badge' => 'bg-slate-50 text-slate-600 border-slate-200'],
+                            ];
+                            $colors = $isDone ? ($colorMap[$info['color']] ?? $colorMap['slate']) : $colorMap['slate'];
+                        @endphp
+                        
+                        <div class="flex items-start">
+                            {{-- Dot dengan icon --}}
+                            <div class="w-9 h-9 rounded-full z-10 flex-shrink-0 flex items-center justify-center transition-all duration-300
+                                 {{ $isDone ? $colors['dot'] . ' ring-4 ' . $colors['ring'] : 'bg-slate-100 text-slate-300' }}">
+                                @if($isDone)
+                                    <svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                @else
+                                    <svg class="w-4.5 h-4.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $info['icon'] }}"/>
+                                    </svg>
+                                @endif
+                            </div>
 
-                    {{-- Semua update dari DB (oldest → newest = kronologis) --}}
-                    @foreach($order->laundryStatuses as $statusRecord)
-                    @php
-                        $sInfo = $stages[$statusRecord->process_status] ?? [
-                            'label' => $statusRecord->process_status,
-                            'color' => 'slate',
-                            'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>',
-                        ];
-                        $isLatest = $loop->last;
-
-                        $colorMap = [
-                            'blue'    => ['dot' => 'bg-blue-600',    'ring' => 'ring-blue-100',    'label' => 'text-blue-600',    'badge' => 'bg-blue-100 text-blue-700'],
-                            'amber'   => ['dot' => 'bg-amber-500',   'ring' => 'ring-amber-100',   'label' => 'text-amber-600',   'badge' => 'bg-amber-100 text-amber-700'],
-                            'orange'  => ['dot' => 'bg-orange-500',  'ring' => 'ring-orange-100',  'label' => 'text-orange-600',  'badge' => 'bg-orange-100 text-orange-700'],
-                            'emerald' => ['dot' => 'bg-emerald-500', 'ring' => 'ring-emerald-100', 'label' => 'text-emerald-600', 'badge' => 'bg-emerald-100 text-emerald-700'],
-                            'slate'   => ['dot' => 'bg-slate-400',   'ring' => 'ring-slate-100',   'label' => 'text-slate-600',   'badge' => 'bg-slate-100 text-slate-600'],
-                        ];
-                        $colors = $colorMap[$sInfo['color']] ?? $colorMap['slate'];
-                    @endphp
-                    <div class="flex items-start">
-
-                        {{-- Dot dengan icon --}}
-                        <div class="w-8 h-8 rounded-full {{ $colors['dot'] }} z-10 flex-shrink-0 flex items-center justify-center
-                            {{ $isLatest ? 'ring-4 ' . $colors['ring'] . ' shadow-md' : '' }}">
-                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                {!! $sInfo['icon'] !!}
-                            </svg>
-                        </div>
-
-                        {{-- Konten --}}
-                        <div class="ml-5 flex-1">
-                            <div class="flex items-start justify-between gap-2 flex-wrap">
-                                <div>
-                                    <p class="font-black text-slate-800 leading-tight flex items-center gap-2">
-                                        {{ $sInfo['label'] }}
-                                        @if($isLatest)
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest {{ $colors['badge'] }}">
-                                            <span class="w-1 h-1 rounded-full bg-current animate-pulse"></span>
-                                            Terkini
-                                        </span>
+                            {{-- Konten --}}
+                            <div class="ml-5 flex-1">
+                                <div class="flex items-start justify-between gap-2 flex-wrap">
+                                    <div>
+                                        <p class="font-black text-sm leading-tight transition-colors duration-300
+                                             {{ $isDone ? 'text-slate-800' : 'text-slate-400' }}">
+                                            {{ $info['label'] }}
+                                        </p>
+                                        @if($isDone && $info['log']->updatedByUser)
+                                            <p class="text-[9px] text-slate-400 font-bold mt-0.5 uppercase tracking-widest">
+                                                oleh {{ $info['log']->updatedByUser->name }}
+                                            </p>
                                         @endif
-                                    </p>
-                                    @if($statusRecord->updatedByUser)
-                                    <p class="text-[10px] text-slate-400 font-bold mt-0.5">
-                                        oleh {{ $statusRecord->updatedByUser->name }}
-                                    </p>
-                                    @endif
+                                    </div>
+                                    <div class="text-right flex-shrink-0">
+                                        @if($isDone)
+                                            <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                                                {{ $info['log']->created_at->format('d M Y') }}
+                                            </p>
+                                            <p class="text-[10px] text-slate-400 font-bold">
+                                                {{ $info['log']->created_at->format('H:i') }} WIB
+                                            </p>
+                                        @else
+                                            <span class="inline-block text-[9px] font-black text-slate-300 uppercase tracking-widest bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-full">
+                                                Menunggu
+                                            </span>
+                                        @endif
+                                    </div>
                                 </div>
-                                <div class="text-right flex-shrink-0">
-                                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                                        {{ $statusRecord->created_at->format('d M Y') }}
-                                    </p>
-                                    <p class="text-[10px] text-slate-400 font-bold">
-                                        {{ $statusRecord->created_at->format('H:i') }} WIB
-                                    </p>
-                                </div>
-                            </div>
 
-                            {{-- Deskripsi default tahap --}}
-                            <p class="text-slate-500 text-xs mt-1.5 font-medium leading-relaxed">
-                                {{ $sInfo['desc'] ?? '' }}
-                            </p>
-
-                            {{-- Catatan dari petugas (jika ada) --}}
-                            @if($statusRecord->notes)
-                            <div class="mt-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-100">
-                                <p class="text-slate-600 text-xs font-medium italic leading-relaxed">
-                                    "{{ $statusRecord->notes }}"
+                                {{-- Deskripsi default tahap --}}
+                                <p class="text-xs mt-1.5 font-medium leading-relaxed
+                                     {{ $isDone ? 'text-slate-500' : 'text-slate-300 italic' }}">
+                                    {{ $info['desc'] }}
                                 </p>
-                            </div>
-                            @endif
 
-                            {{-- Waktu relatif --}}
-                            <p class="text-[10px] text-slate-300 font-bold mt-2">
-                                {{ $statusRecord->created_at->diffForHumans() }}
-                            </p>
+                                {{-- Catatan dari petugas (jika ada) --}}
+                                @if($isDone && $info['log']->notes)
+                                    <div class="mt-2 px-3 py-2 bg-slate-50 rounded-xl border border-slate-100">
+                                        <p class="text-slate-600 text-xs font-medium italic leading-relaxed">
+                                            "{{ $info['log']->notes }}"
+                                        </p>
+                                    </div>
+                                @endif
+                                
+                                @if($isDone)
+                                    <p class="text-[9px] text-slate-300 font-bold mt-1">
+                                        {{ $info['log']->created_at->diffForHumans() }}
+                                    </p>
+                                @endif
+                            </div>
                         </div>
-                    </div>
                     @endforeach
-
-                    {{-- Entry awal: Pesanan dibuat --}}
-                    <div class="flex items-start">
-                        <div class="w-8 h-8 rounded-full bg-slate-200 z-10 flex-shrink-0 flex items-center justify-center">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                            </svg>
-                        </div>
-                        <div class="ml-5 flex-1">
-                            <div class="flex items-start justify-between gap-2 flex-wrap">
-                                <p class="font-black text-slate-500">Pesanan Dibuat</p>
-                                <div class="text-right flex-shrink-0">
-                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                        {{ $order->created_at->format('d M Y') }}
-                                    </p>
-                                    <p class="text-[10px] text-slate-300 font-bold">
-                                        {{ $order->created_at->format('H:i') }} WIB
-                                    </p>
-                                </div>
-                            </div>
-                            <p class="text-slate-400 text-xs mt-1 font-medium">
-                                Pesanan #{{ $order->order_code }} berhasil ditempatkan.
-                            </p>
-                        </div>
-                    </div>
-
                 </div>
-
-                @else
-                {{-- Belum ada update dari petugas --}}
-                <div class="flex flex-col items-center justify-center py-16 text-center">
-                    <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-4">
-                        <svg class="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </div>
-                    <p class="text-slate-400 font-black text-sm">Menunggu Konfirmasi</p>
-                    <p class="text-slate-300 text-xs font-medium mt-1">
-                        Petugas akan memperbarui status setelah pakaian dijemput.
-                    </p>
-                </div>
-                @endif
-
             </div>
         </div>
 

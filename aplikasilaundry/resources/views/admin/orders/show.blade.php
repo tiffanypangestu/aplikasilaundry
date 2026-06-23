@@ -20,6 +20,13 @@
             </div>
         </div>
         <div class="flex gap-3">
+            <a href="{{ route('admin.orders.receipt', $order) }}" target="_blank"
+               class="bg-white border border-slate-200 text-slate-700 px-5 py-3 rounded-2xl font-bold hover:bg-slate-50 transition flex items-center gap-1.5 text-sm shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                </svg>
+                Cetak Struk
+            </a>
             <a href="{{ route('admin.orders.edit', $order) }}" class="bg-slate-800 text-white px-5 py-3 rounded-2xl font-bold hover:bg-slate-900 transition flex items-center gap-1.5 text-sm shadow-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 Edit Pesanan
@@ -53,11 +60,16 @@
                         @php
                             $statusMap = [
                                 'pending'   => ['label' => 'Pending (Menunggu)', 'class' => 'bg-gray-100 text-gray-500'],
+                                'waiting_payment' => ['label' => 'Waiting Payment', 'class' => 'bg-slate-100 text-slate-500'],
+                                'waiting_verification' => ['label' => 'Waiting Verification', 'class' => 'bg-amber-100 text-amber-700'],
+                                'paid'      => ['label' => 'Paid (Terbayar)',  'class' => 'bg-blue-50 text-blue-500'],
                                 'received'  => ['label' => 'Received (Diterima)',  'class' => 'bg-blue-100 text-blue-600'],
                                 'washing'   => ['label' => 'Washing (Dicuci)',     'class' => 'bg-amber-100 text-amber-600'],
                                 'ironing'   => ['label' => 'Ironing (Disetrika)',  'class' => 'bg-orange-100 text-orange-600'],
                                 'finished'  => ['label' => 'Finished (Selesai)',   'class' => 'bg-emerald-100 text-emerald-600'],
-                                'delivered' => ['label' => 'Delivered (Diserahkan)', 'class' => 'bg-green-600 text-white'],
+                                'ready_for_payment' => ['label' => 'Ready for Payment', 'class' => 'bg-teal-100 text-teal-600'],
+                                'completed' => ['label' => 'Completed (Selesai Transaksi)', 'class' => 'bg-green-600 text-white'],
+                                'cancelled' => ['label' => 'Cancelled (Dibatalkan)', 'class' => 'bg-red-100 text-red-600'],
                             ];
                             $statusInfo = $statusMap[$order->status] ?? ['label' => $order->status, 'class' => 'bg-slate-100 text-slate-500'];
                         @endphp
@@ -193,6 +205,13 @@
                         $ps = $payStatusMap[$order->payment_status] ?? ['label' => $order->payment_status, 'class' => 'bg-slate-100 text-slate-500'];
                     @endphp
 
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tipe Pembayaran</p>
+                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-blue-50 text-blue-600">
+                            {{ $order->payment_type }}
+                        </span>
+                    </div>
+
                     <div class="flex items-center justify-between mb-4">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Status Pembayaran</p>
                         <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest {{ $ps['class'] }}">
@@ -302,12 +321,18 @@
 
                         @forelse($order->laundryStatuses as $history)
                         @php
-                            $processMap = [
-                                'received' => ['label' => 'Diterima Laundry', 'color' => 'bg-blue-600'],
-                                'washing'  => ['label' => 'Sedang Dicuci',    'color' => 'bg-amber-500'],
-                                'ironing'  => ['label' => 'Sedang Disetrika', 'color' => 'bg-orange-500'],
-                                'finished' => ['label' => 'Selesai Diproses', 'color' => 'bg-emerald-500'],
-                                'delivered' => ['label' => 'Diserahkan/Dikirim', 'color' => 'bg-green-600'],
+                             $processMap = [
+                                'pending'   => ['label' => 'Pesanan Dibuat', 'color' => 'bg-gray-500'],
+                                'waiting_payment' => ['label' => 'Menunggu Pembayaran', 'color' => 'bg-slate-400'],
+                                'waiting_verification' => ['label' => 'Menunggu Verifikasi', 'color' => 'bg-amber-500'],
+                                'paid'      => ['label' => 'Pembayaran Diterima', 'color' => 'bg-blue-500'],
+                                'received'  => ['label' => 'Diterima Laundry', 'color' => 'bg-blue-600'],
+                                'washing'   => ['label' => 'Sedang Dicuci',    'color' => 'bg-amber-500'],
+                                'ironing'   => ['label' => 'Sedang Disetrika', 'color' => 'bg-orange-500'],
+                                'finished'  => ['label' => 'Selesai Diproses', 'color' => 'bg-emerald-500'],
+                                'ready_for_payment' => ['label' => 'Siap untuk Pembayaran', 'color' => 'bg-teal-500'],
+                                'completed' => ['label' => 'Selesai Transaksi', 'color' => 'bg-green-600'],
+                                'cancelled' => ['label' => 'Pesanan Dibatalkan', 'color' => 'bg-red-500'],
                             ];
                             $pInfo = $processMap[$history->process_status] ?? ['label' => $history->process_status, 'color' => 'bg-slate-500'];
                         @endphp

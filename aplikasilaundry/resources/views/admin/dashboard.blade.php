@@ -76,10 +76,78 @@
     </div>
 </div>
 
+<!-- Financial & Order Type Stats -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-10">
+    <!-- Order Prepaid -->
+    <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-lg transition-all hover:-translate-y-1">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-indigo-50 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </div>
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Order Prepaid</p>
+            <h3 class="text-3xl font-black text-slate-900 mt-1">{{ $stats['order_prepaid'] }}</h3>
+            <p class="text-[9px] text-slate-400 font-bold mt-2 uppercase tracking-widest">Bayar di Awal</p>
+        </div>
+    </div>
+
+    <!-- Order Postpaid -->
+    <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-lg transition-all hover:-translate-y-1">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-sky-50 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="w-10 h-10 bg-sky-100 text-sky-600 rounded-xl flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Order Postpaid</p>
+            <h3 class="text-3xl font-black text-slate-900 mt-1">{{ $stats['order_postpaid'] }}</h3>
+            <p class="text-[9px] text-slate-400 font-bold mt-2 uppercase tracking-widest">Bayar di Akhir</p>
+        </div>
+    </div>
+
+    <!-- Pembayaran Pending -->
+    <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-lg transition-all hover:-translate-y-1">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-rose-50 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="w-10 h-10 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Pembayaran Pending</p>
+            <h3 class="text-3xl font-black text-rose-600 mt-1">{{ $stats['payment_pending'] }}</h3>
+            <p class="text-[9px] text-slate-400 font-bold mt-2 uppercase tracking-widest">Butuh Verifikasi</p>
+        </div>
+    </div>
+
+    <!-- Pembayaran Verified -->
+    <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-lg transition-all hover:-translate-y-1">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-emerald-50 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Pembayaran Verified</p>
+            <h3 class="text-3xl font-black text-emerald-600 mt-1">{{ $stats['payment_verified'] }}</h3>
+            <p class="text-[9px] text-slate-400 font-bold mt-2 uppercase tracking-widest">Telah Diverifikasi</p>
+        </div>
+    </div>
+
+    <!-- Pendapatan (Lunas) -->
+    <div class="bg-blue-600 p-6 rounded-[2rem] shadow-md relative overflow-hidden group hover:shadow-lg transition-all hover:-translate-y-1 text-white">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-blue-700 rounded-full group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="w-10 h-10 bg-blue-500 text-white rounded-xl flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            </div>
+            <p class="text-[9px] font-black text-blue-200 uppercase tracking-widest">Pendapatan (Lunas)</p>
+            <h3 class="text-lg font-black text-white mt-1">Rp {{ number_format($stats['pendapatan'], 0, ',', '.') }}</h3>
+            <p class="text-[9px] text-blue-100 font-bold mt-2 uppercase tracking-widest">Total Uang Masuk</p>
+        </div>
+    </div>
+</div>
+
 <!-- Charts + Table Row -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
     <!-- Revenue Chart -->
-    <div class="lg:col-span-2 bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+    <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
         <div class="flex justify-between items-start mb-8">
             <div>
                 <h3 class="text-xl font-black text-slate-800">Tren Pendapatan</h3>
@@ -89,6 +157,20 @@
         </div>
         <div style="height: 260px">
             <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Transaction Chart -->
+    <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
+        <div class="flex justify-between items-start mb-8">
+            <div>
+                <h3 class="text-xl font-black text-slate-800">Volume Transaksi</h3>
+                <p class="text-xs text-slate-400 font-bold mt-1 italic">7 hari terakhir</p>
+            </div>
+            <span class="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Transaksi</span>
+        </div>
+        <div style="height: 260px">
+            <canvas id="transactionChart"></canvas>
         </div>
     </div>
 
@@ -210,6 +292,40 @@
             plugins: { legend: { display: false } },
             scales: {
                 y: { beginAtZero: true, grid: { color: '#f8fafc' }, ticks: { font: { size: 10, weight: 'bold' }, callback: v => 'Rp ' + (v/1000) + 'K' } },
+                x: { grid: { display: false }, ticks: { font: { size: 10, weight: 'bold' } } }
+            }
+        }
+    });
+
+    // Transaction Line Chart
+    new Chart(document.getElementById('transactionChart'), {
+        type: 'line',
+        data: {
+            labels: revenueData.map(d => d.date),
+            datasets: [{
+                label: 'Transaksi',
+                data: revenueData.map(d => d.count),
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.08)',
+                fill: true, tension: 0.4,
+                pointBackgroundColor: '#fff',
+                pointBorderColor: '#4f46e5',
+                pointBorderWidth: 2, pointRadius: 4
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { 
+                    beginAtZero: true, 
+                    grid: { color: '#f8fafc' }, 
+                    ticks: { 
+                        font: { size: 10, weight: 'bold' }, 
+                        stepSize: 1, 
+                        callback: v => v + ' Order' 
+                    } 
+                },
                 x: { grid: { display: false }, ticks: { font: { size: 10, weight: 'bold' } } }
             }
         }

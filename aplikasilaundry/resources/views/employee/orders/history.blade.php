@@ -68,7 +68,7 @@
                     <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Status Akhir</span>
                     <select name="status_akhir_select" id="statusSelect" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition duration-150">
                         <option value="all" {{ $statusAkhir === '' || $statusAkhir === 'all' ? 'selected' : '' }}>Semua Status</option>
-                        <option value="finished" {{ $statusAkhir === 'finished' ? 'selected' : '' }}>Finished (Selesai)</option>
+                        <option value="completed" {{ $statusAkhir === 'completed' ? 'selected' : '' }}>Selesai Transaksi</option>
                         <option value="cancelled" {{ $statusAkhir === 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
                         <option value="diambil" {{ $statusAkhir === 'diambil' ? 'selected' : '' }}>Diambil</option>
                         <option value="diantar" {{ $statusAkhir === 'diantar' ? 'selected' : '' }}>Diantar</option>
@@ -130,13 +130,13 @@
             <h3 class="text-3xl font-black text-blue-600">{{ $counts['all'] }}</h3>
         </div>
 
-        {{-- Card: Finished --}}
-        <div onclick="filterByStatus('finished')" 
+        {{-- Card: Completed --}}
+        <div onclick="filterByStatus('completed')" 
              class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm cursor-pointer transition duration-150 hover:shadow-md flex items-center justify-between
-             {{ $statusAkhir === 'finished' ? 'ring-2 ring-emerald-500 bg-emerald-50/20' : '' }}">
+             {{ $statusAkhir === 'completed' ? 'ring-2 ring-emerald-500 bg-emerald-50/20' : '' }}">
             <div>
-                <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Finished (Selesai)</p>
-                <h3 class="text-3xl font-black text-emerald-600">{{ $counts['finished'] }}</h3>
+                <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Selesai Transaksi</p>
+                <h3 class="text-3xl font-black text-emerald-600">{{ $counts['completed'] }}</h3>
             </div>
             <div class="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-500 flex-shrink-0">
                 <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -255,10 +255,7 @@
                         @if($isCancelled)
                             <span class="block text-[9px] font-black text-red-600 bg-red-50 px-2 py-0.5 rounded w-max uppercase tracking-wider">Dibatalkan</span>
                             <span class="block text-[9px] text-slate-400 font-bold mt-1.5">Dibatalkan oleh pelanggan</span>
-                        @elseif($order->status === 'finished')
-                            <span class="block text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded w-max uppercase tracking-wider">Finished</span>
-                            <span class="block text-[9px] text-slate-400 font-bold mt-1.5">Selesai</span>
-                        @elseif($order->status === 'delivered')
+                        @elseif($order->status === 'completed')
                             @if($order->delivery_fee > 0)
                                 <span class="block text-[9px] font-black text-purple-600 bg-purple-50 px-2 py-0.5 rounded w-max uppercase tracking-wider">Diantar</span>
                                 <span class="block text-[9px] text-slate-400 font-bold mt-1.5">Diantar ke pelanggan</span>
@@ -266,6 +263,9 @@
                                 <span class="block text-[9px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded w-max uppercase tracking-wider">Diambil</span>
                                 <span class="block text-[9px] text-slate-400 font-bold mt-1.5">Diambil pelanggan</span>
                             @endif
+                        @elseif($order->status === 'finished')
+                            <span class="block text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded w-max uppercase tracking-wider">Finished</span>
+                            <span class="block text-[9px] text-slate-400 font-bold mt-1.5">Selesai</span>
                         @else
                             <span class="block text-[9px] font-black text-slate-500 bg-slate-50 px-2 py-0.5 rounded w-max uppercase tracking-wider">{{ $order->status }}</span>
                             <span class="block text-[9px] text-slate-400 font-bold mt-1.5">Proses berakhir</span>
@@ -294,7 +294,7 @@
                                 </svg>
                                 Detail
                             </a>
-                            @if(!$isCancelled && in_array($order->status, ['finished', 'delivered']))
+                            @if(!$isCancelled && in_array($order->status, ['finished', 'completed']))
                                 <button type="button" 
                                         onclick="alert('Mencetak struk untuk pesanan #{{ $order->order_code }}...')" 
                                         class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-black hover:bg-slate-50 hover:border-slate-300 transition duration-150 active:scale-95 shadow-sm">

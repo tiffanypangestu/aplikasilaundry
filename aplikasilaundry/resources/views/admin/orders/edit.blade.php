@@ -75,15 +75,37 @@
 
             <hr class="border-slate-100 my-6">
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {{-- Status Laundry --}}
                 <div>
                     <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">Status Laundry</label>
                     <select name="status" required
                         class="w-full rounded-xl border-slate-200 focus:border-blue-500 focus:ring-blue-500 text-sm font-bold text-slate-700">
-                        @foreach(['pending' => 'Pending', 'received' => 'Received (Diterima)', 'washing' => 'Washing (Dicuci)', 'ironing' => 'Ironing (Disetrika)', 'finished' => 'Finished (Selesai)', 'delivered' => 'Delivered (Telah Dikirim/Diambil)'] as $val => $label)
+                        @foreach([
+                            'pending' => 'Pending',
+                            'waiting_payment' => 'Waiting Payment',
+                            'waiting_verification' => 'Waiting Verification',
+                            'paid' => 'Paid (Terbayar)',
+                            'received' => 'Received (Diterima)',
+                            'washing' => 'Washing (Dicuci)',
+                            'ironing' => 'Ironing (Disetrika)',
+                            'finished' => 'Finished (Selesai)',
+                            'ready_for_payment' => 'Ready for Payment',
+                            'completed' => 'Completed (Selesai Transaksi)',
+                            'cancelled' => 'Cancelled (Dibatalkan)'
+                        ] as $val => $label)
                             <option value="{{ $val }}" {{ old('status', $order->status) == $val ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
+                    </select>
+                </div>
+
+                {{-- Tipe Pembayaran --}}
+                <div>
+                    <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">Tipe Pembayaran</label>
+                    <select name="payment_type" required
+                        class="w-full rounded-xl border-slate-200 focus:border-blue-500 focus:ring-blue-500 text-sm font-bold text-slate-700">
+                        <option value="prepaid" {{ old('payment_type', $order->payment_type) === 'prepaid' ? 'selected' : '' }}>Prepaid</option>
+                        <option value="postpaid" {{ old('payment_type', $order->payment_type) === 'postpaid' ? 'selected' : '' }}>Postpaid</option>
                     </select>
                 </div>
 

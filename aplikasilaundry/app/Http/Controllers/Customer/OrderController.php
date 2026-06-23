@@ -40,7 +40,7 @@ class OrderController extends Controller
         }
 
         // Filter: berdasarkan status pesanan
-        $validStatuses = ['pending', 'received', 'washing', 'ironing', 'finished', 'delivered'];
+        $validStatuses = ['pending', 'waiting_payment', 'waiting_verification', 'paid', 'received', 'washing', 'ironing', 'finished', 'ready_for_payment', 'completed', 'cancelled'];
         if ($status !== '' && in_array($status, $validStatuses)) {
             $query->where('status', $status);
         }
@@ -94,12 +94,39 @@ class OrderController extends Controller
             'subtotal'     => $subtotal,
             'delivery_fee' => $deliveryFee,
             'total'        => $total,
-            'status'       => 'pending',
+            'status'       => $request->payment_type === 'prepaid' ? 'waiting_payment' : 'pending',
             'payment_status' => 'unpaid',
+            'payment_type' => $request->payment_type,
+            'total_pieces' => $request->total_pieces ?? 0,
+        ]);
+
+        // Simpan rincian pakaian ke tabel order_items
+        if ($request->filled('items') && is_array($request->items)) {
+            $itemsData = [];
+            foreach ($request->items as $item) {
+                if (!empty($item['item_name']) && isset($item['quantity'])) {
+                    $itemsData[] = [
+                        'item_name' => $item['item_name'],
+                        'quantity'  => (int) $item['quantity'],
+                        'notes'     => $item['notes'] ?? null,
+                    ];
+                }
+            }
+            if (!empty($itemsData)) {
+                $order->items()->createMany($itemsData);
+            }
+        }
+
+        // Catat status awal ke riwayat laundry_statuses
+        \App\Models\LaundryStatus::create([
+            'order_id'       => $order->id,
+            'process_status' => $order->status, // 'pending' atau 'waiting_payment'
+            'notes'          => 'Pesanan baru dibuat oleh customer.',
+            'updated_by'     => Auth::id(),
         ]);
 
         return redirect()->route('customer.orders.show', $order)
-            ->with('success', "Pesanan #{$orderCode} berhasil dibuat! Kurir kami akan segera menjemput cucian Anda.");
+            ->with('success', "Pesanan #{$orderCode} berhasil dibuat!");
     }
 
     /**
@@ -134,6 +161,7 @@ class OrderController extends Controller
             'customer.user',          // data customer + nama user
             'service',                // data layanan (nama, harga, estimasi)
             'payment',                // data pembayaran (metode, status, bukti)
+            'items',                  // rincian pakaian (order_items)
             'laundryStatuses' => function ($q) {
                 $q->with('updatedByUser')->latest();
             },
@@ -165,31 +193,105 @@ class OrderController extends Controller
      * Halaman form upload bukti pembayaran.
      * Load relasi payment agar bisa cek status & tampilkan bukti yang sudah diupload.
      */
-    public function payment(Order $order): View
+    public function payment(Order $order, \App\Services\MidtransService $midtransService): View
     {
         abort_if($order->customer_id !== Auth::user()->customer?->id, 403);
+
+        // Jika postpaid dan belum finished/ready_for_payment/completed, tidak boleh bayar dulu
+        if ($order->isPostpaid() && !in_array($order->status, ['finished', 'ready_for_payment', 'completed'])) {
+            abort(403, 'Pembayaran postpaid baru dapat dilakukan setelah laundry selesai.');
+        }
 
         // Eager load service (untuk tampilkan tagihan) dan payment (jika sudah ada)
         $order->load(['service', 'payment']);
 
-        return view('customer.orders.payment', compact('order'));
+        $snapToken = null;
+        if ($order->payment_status !== 'paid') {
+            if ($order->payment && $order->payment->snap_token) {
+                $snapToken = $order->payment->snap_token;
+            } else {
+                $snapData = $midtransService->getSnapToken($order);
+                if ($snapData) {
+                    $snapToken = $snapData['token'];
+                    
+                    $referenceId = $order->order_code . '-' . time();
+                    Payment::updateOrCreate(
+                        ['order_id' => $order->id],
+                        [
+                            'amount'         => $order->total,
+                            'payment_method' => 'midtrans',
+                            'snap_token'     => $snapToken,
+                            'transaction_id' => $referenceId,
+                            'payment_status' => 'pending',
+                        ]
+                    );
+
+                    $order->update(['payment_status' => 'pending']);
+                }
+            }
+        }
+
+        return view('customer.orders.payment', compact('order', 'snapToken'));
     }
 
     /**
+     * Membuat invoice Xendit dan redirect customer ke Xendit Invoice page.
+     */
+    public function xenditCheckout(Order $order, \App\Services\XenditService $xenditService): RedirectResponse
+    {
+        abort_if($order->customer_id !== Auth::user()->customer?->id, 403);
+
+        // Jika postpaid dan belum finished/ready_for_payment/completed, tidak boleh bayar dulu
+        if ($order->isPostpaid() && !in_array($order->status, ['finished', 'ready_for_payment', 'completed'])) {
+            return redirect()->back()->with('error', 'Pembayaran postpaid baru dapat dilakukan setelah laundry selesai.');
+        }
+
+        // Cek jika sudah lunas/terverifikasi
+        if (in_array($order->payment_status, ['paid', 'verified'])) {
+            return redirect()->route('customer.orders.show', $order)->with('error', 'Pesanan ini sudah lunas.');
+        }
+
+        // Cek jika sudah ada payment record dengan Xendit invoice_url
+        if ($order->payment && $order->payment->payment_method === 'xendit' && $order->payment->invoice_url) {
+            return redirect($order->payment->invoice_url);
+        }
+
+        // Buat Xendit invoice baru
+        $invoiceData = $xenditService->createInvoice($order);
+        if ($invoiceData) {
+            Payment::updateOrCreate(
+                ['order_id' => $order->id],
+                [
+                    'amount'         => $order->total,
+                    'payment_method' => 'xendit',
+                    'transaction_id' => $invoiceData['id'],
+                    'invoice_url'    => $invoiceData['invoice_url'],
+                    'payment_status' => 'pending',
+                ]
+            );
+
+            $order->update(['payment_status' => 'pending']);
+
+            return redirect($invoiceData['invoice_url']);
+        }
+
+        return redirect()->back()->with('error', 'Gagal terhubung dengan layanan Xendit. Silakan coba lagi.');
+    }
+
+
+
+    /**
      * Simpan bukti pembayaran ke Storage dan update status ke pending.
-     *
-     * Alur:
-     * 1. Validasi input (method + file gambar).
-     * 2. Guard: jika sudah 'paid', tolak re-submit.
-     * 3. Jika ada file baru DAN sudah ada file lama → hapus file lama dari Storage.
-     * 4. Simpan file baru ke disk 'public', folder 'payment-proofs'.
-     * 5. Upsert tabel payments (updateOrCreate).
-     * 6. Update kolom payment_status di tabel orders → 'pending'.
-     * 7. Redirect ke halaman detail dengan pesan sukses.
      */
     public function storePayment(Request $request, Order $order): RedirectResponse
     {
         abort_if($order->customer_id !== Auth::user()->customer?->id, 403);
+
+        // Guard: jika postpaid dan belum finished/ready_for_payment/completed, tolak pembayaran
+        if ($order->isPostpaid() && !in_array($order->status, ['finished', 'ready_for_payment', 'completed'])) {
+            return redirect()->route('customer.orders.show', $order)
+                ->with('error', 'Pembayaran postpaid baru dapat dilakukan setelah laundry selesai.');
+        }
 
         // Guard: jika pembayaran sudah dikonfirmasi lunas, blokir re-submit
         if ($order->payment_status === 'paid') {
@@ -233,8 +335,26 @@ class OrderController extends Controller
             ]
         );
 
-        // Update status pembayaran di tabel orders
-        $order->update(['payment_status' => 'pending']);
+        // Update status pembayaran & status order di tabel orders
+        $updateData = [
+            'payment_status' => 'pending',
+        ];
+
+        if ($order->payment_type === 'prepaid') {
+            $updateData['status'] = 'waiting_verification';
+        }
+
+        $order->update($updateData);
+
+        // Catat status baru ke riwayat laundry_statuses jika status order berubah
+        if ($order->payment_type === 'prepaid') {
+            \App\Models\LaundryStatus::create([
+                'order_id'       => $order->id,
+                'process_status' => 'waiting_verification',
+                'notes'          => 'Bukti pembayaran diunggah oleh customer. Menunggu verifikasi.',
+                'updated_by'     => Auth::id(),
+            ]);
+        }
 
         return redirect()->route('customer.orders.show', $order)
             ->with('success', 'Bukti pembayaran berhasil dikirim! Admin akan memverifikasi dalam 10–15 menit.');

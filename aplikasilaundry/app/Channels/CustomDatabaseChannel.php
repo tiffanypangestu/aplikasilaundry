@@ -18,9 +18,12 @@ class CustomDatabaseChannel
         $data = $notification->toCustomDatabase($notifiable);
 
         return $notifiable->notifications()->create([
-            'title'   => $data['title'],
-            'message' => $data['message'],
-            'is_read' => false,
+            'title'      => $data['title'],
+            'message'    => $data['message'],
+            'order_id'   => $data['order_id'] ?? null,
+            'order_code' => $data['order_code'] ?? null,
+            'status'     => $data['status'] ?? null,
+            'is_read'    => false,
         ]);
     }
 }

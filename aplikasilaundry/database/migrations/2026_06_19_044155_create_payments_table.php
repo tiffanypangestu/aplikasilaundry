@@ -23,10 +23,11 @@ return new class extends Migration
             $table->decimal('amount', 12, 2);
             $table->string('proof_image')->nullable();
             $table->enum('payment_status', [
+                'unpaid',
                 'pending',
                 'verified',
                 'rejected'
-            ])->default('pending');
+            ])->default('unpaid');
             $table->timestamps();
         });
     }

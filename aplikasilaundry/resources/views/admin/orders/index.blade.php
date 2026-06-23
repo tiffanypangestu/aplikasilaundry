@@ -17,9 +17,16 @@
         <div class="w-48">
             <select name="status" class="w-full rounded-xl border-slate-200 focus:border-blue-500 focus:ring-blue-500 transition">
                 <option value="">All Statuses</option>
-                @foreach(['pending', 'received', 'washing', 'ironing', 'finished', 'delivered'] as $status)
-                    <option value="{{ $status }}" {{ request('status') == $status ? 'selected' : '' }}>{{ ucfirst($status) }}</option>
+                @foreach(['pending', 'waiting_payment', 'waiting_verification', 'paid', 'received', 'washing', 'ironing', 'finished', 'ready_for_payment', 'completed', 'cancelled'] as $status)
+                    <option value="{{ $status }}" {{ request('status') == $status ? 'selected' : '' }}>{{ str_replace('_', ' ', ucfirst($status)) }}</option>
                 @endforeach
+            </select>
+        </div>
+        <div class="w-40">
+            <select name="payment_type" class="w-full rounded-xl border-slate-200 focus:border-blue-500 focus:ring-blue-500 transition">
+                <option value="">All Tipe Bayar</option>
+                <option value="prepaid" {{ request('payment_type') == 'prepaid' ? 'selected' : '' }}>Prepaid</option>
+                <option value="postpaid" {{ request('payment_type') == 'postpaid' ? 'selected' : '' }}>Postpaid</option>
             </select>
         </div>
         <button type="submit" class="bg-slate-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-slate-900 transition">
@@ -44,18 +51,27 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse($orders as $order)
                 <tr class="hover:bg-slate-50 transition-colors">
-                    <td class="px-6 py-4 font-black text-blue-600">#{{ $order->order_code }}</td>
+                    <td class="px-6 py-4 font-black text-blue-600">
+                        #{{ $order->order_code }}
+                        <span class="block text-[9px] font-black text-slate-400 mt-1.5 uppercase tracking-wider">{{ $order->payment_type }}</span>
+                    </td>
                     <td class="px-6 py-4 font-bold text-slate-700">{{ $order->customer->user->name }}</td>
                     <td class="px-6 py-4 text-slate-500">{{ $order->service->service_name }}</td>
                     <td class="px-6 py-4 font-black text-slate-900 text-base">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
                     <td class="px-6 py-4">
                         <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                             @if($order->status == 'pending') bg-gray-100 text-gray-500
-                            @elseif($order->status == 'received') bg-blue-100 text-blue-600
-                            @elseif($order->status == 'washing' || $order->status == 'ironing') bg-amber-100 text-amber-600
-                            @elseif($order->status == 'finished') bg-green-100 text-green-600
-                            @else bg-emerald-600 text-white @endif">
-                            {{ $order->status }}
+                            @if($order->status == 'pending' || $order->status == 'waiting_payment') bg-slate-100 text-slate-500
+                            @elseif($order->status == 'waiting_verification') bg-amber-100 text-amber-700
+                            @elseif($order->status == 'paid' || $order->status == 'received') bg-blue-100 text-blue-600
+                            @elseif($order->status == 'washing' || $order->status == 'ironing') bg-orange-100 text-orange-600
+                            @elseif($order->status == 'finished' || $order->status == 'ready_for_payment') bg-emerald-100 text-emerald-600
+                            @elseif($order->status == 'completed') bg-green-100 text-green-600
+                            @elseif($order->status == 'cancelled') bg-rose-100 text-rose-600
+                            @else bg-slate-100 text-slate-500 @endif">
+                            {{ str_replace('_', ' ', $order->status) }}
+                        </span>
+                        <span class="block text-[9px] font-black text-slate-400 mt-2 uppercase tracking-wider">
+                            Bayar: {{ $order->payment_status }}
                         </span>
                     </td>
                     <td class="px-6 py-4">

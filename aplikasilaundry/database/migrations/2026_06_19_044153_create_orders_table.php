@@ -25,10 +25,16 @@ return new class extends Migration
             $table->decimal('total', 12, 2);
             $table->enum('status', [
                 'pending',
+                'waiting_payment',
+                'waiting_verification',
+                'paid',
                 'received',
                 'washing',
                 'ironing',
                 'finished',
+                'ready_for_payment',
+                'completed',
+                'cancelled',
                 'delivered'
             ])->default('pending');
             $table->softDeletes();
